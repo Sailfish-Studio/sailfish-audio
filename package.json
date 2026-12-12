@@ -21,8 +21,8 @@
   },
   "dependencies": {
     "events": "^3.3.0",
-    "@sailfish/nanolog": "workspace:*",
-    "@sailfish/startaudiocontext": "workspace:*"
+    "@sailfish/nanolog": "github:Sailfish-Studio/sailfish-nanolog#main",
+    "@sailfish/startaudiocontext": "github:Sailfish-Studio/sailfish-startaudiocontext#main"
   },
   "devDependencies": {
     "eslint": "8.0.1",
