@@ -1,5 +1,5 @@
-const ArrayBufferStream = require('./ArrayBufferStream');
-const log = require('./log');
+import ArrayBufferStream from './ArrayBufferStream';
+import log from './log';
 
 /**
  * Data used by the decompression algorithm
@@ -245,4 +245,4 @@ class ADPCMSoundDecoder {
     }
 }
 
-module.exports = ADPCMSoundDecoder;
+export default ADPCMSoundDecoder;

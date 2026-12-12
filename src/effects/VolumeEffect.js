@@ -1,4 +1,4 @@
-const Effect = require('./Effect');
+import Effect from './Effect';
 
 /**
  * Affect the volume of an effect chain.
@@ -64,4 +64,4 @@ class VolumeEffect extends Effect {
     }
 }
 
-module.exports = VolumeEffect;
+export default VolumeEffect;

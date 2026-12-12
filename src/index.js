@@ -4,6 +4,6 @@
  * sprites and clones.
  */
 
-const AudioEngine = require('./AudioEngine');
+import AudioEngine from './AudioEngine';
 
-module.exports = AudioEngine;
+export default AudioEngine;

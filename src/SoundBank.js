@@ -1,4 +1,4 @@
-const log = require('./log');
+import log from './log';
 
 /**
  * A symbol indicating all targets are to be effected.
@@ -182,4 +182,4 @@ class SoundBank {
 
 }
 
-module.exports = SoundBank;
+export default SoundBank;

@@ -10,7 +10,6 @@
     "prepublishOnly": "npm run build",
     "test": "npm run lint && npm run tap && npm run build",
     "build": "vite build",
-    "watch": "webpack --watch",
     "lint": "eslint .",
     "tap": "tap test/effects/*.js test/*.js"
   },
@@ -21,22 +20,18 @@
     "statements": 0
   },
   "dependencies": {
-    "@turbowarp/nanolog": "^0.2.0",
-    "@turbowarp/startaudiocontext": "^1.0.0"
+    "events": "^3.3.0",
+    "@sailfish/nanolog": "workspace:*",
+    "@sailfish/startaudiocontext": "workspace:*"
   },
   "devDependencies": {
-    "babel-core": "6.26.3",
-    "babel-eslint": "10.1.0",
-    "babel-loader": "7.1.5",
-    "babel-preset-env": "1.7.0",
     "eslint": "8.0.1",
     "eslint-config-scratch": "9.0.3",
     "json": "9.0.6",
     "tap": "^16.3.10",
     "web-audio-test-api": "0.5.2",
-    "webpack": "4.47.0",
-    "webpack-cli": "3.3.12",
     "vite": "^8.4.2"
   },
-  "packageManager": "bun@1.4.5"
+  "packageManager": "bun@1.4.5",
+  "type": "module"
 }
