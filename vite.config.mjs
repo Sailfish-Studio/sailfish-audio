@@ -10,7 +10,7 @@ export default defineConfig({
         },
         rollupOptions: {
             // @why 依赖全部 external，交给消费方解析，避免重复实例与 webpack 专用 loader 被打包。
-            external: ["@turbowarp/nanolog","@turbowarp/startaudiocontext"]
+            external: ["@sailfish/nanolog","@sailfish/startaudiocontext"]
         }
     }
 });

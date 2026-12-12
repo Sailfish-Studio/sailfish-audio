@@ -1,4 +1,4 @@
-const Effect = require('./Effect');
+import Effect from './Effect';
 
 /**
  * A pan effect, which moves the sound to the left or right between the speakers
@@ -95,4 +95,4 @@ class PanEffect extends Effect {
     }
 }
 
-module.exports = PanEffect;
+export default PanEffect;

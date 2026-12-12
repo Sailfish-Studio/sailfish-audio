@@ -1,18 +1,18 @@
-const StartAudioContext = require('./StartAudioContext');
+import StartAudioContext from './StartAudioContext';
 
-const log = require('./log');
-const uid = require('./uid');
+import log from './log';
+import uid from './uid';
 
-const ADPCMSoundDecoder = require('./ADPCMSoundDecoder');
-const Loudness = require('./Loudness');
-const SoundPlayer = require('./SoundPlayer');
+import ADPCMSoundDecoder from './ADPCMSoundDecoder';
+import Loudness from './Loudness';
+import SoundPlayer from './SoundPlayer';
 
-const EffectChain = require('./effects/EffectChain');
-const PanEffect = require('./effects/PanEffect');
-const PitchEffect = require('./effects/PitchEffect');
-const VolumeEffect = require('./effects/VolumeEffect');
+import EffectChain from './effects/EffectChain';
+import PanEffect from './effects/PanEffect';
+import PitchEffect from './effects/PitchEffect';
+import VolumeEffect from './effects/VolumeEffect';
 
-const SoundBank = require('./SoundBank');
+import SoundBank from './SoundBank';
 
 /**
  * Wrapper to ensure that audioContext.decodeAudioData is a promise
@@ -266,4 +266,4 @@ class AudioEngine {
     }
 }
 
-module.exports = AudioEngine;
+export default AudioEngine;

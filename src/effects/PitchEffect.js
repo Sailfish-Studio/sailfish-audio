@@ -1,4 +1,4 @@
-const Effect = require('./Effect');
+import Effect from './Effect';
 
 /**
  * A pitch change effect, which changes the playback rate of the sound in order
@@ -125,4 +125,4 @@ class PitchEffect extends Effect {
     }
 }
 
-module.exports = PitchEffect;
+export default PitchEffect;

@@ -171,4 +171,4 @@ class Effect {
     }
 }
 
-module.exports = Effect;
+export default Effect;

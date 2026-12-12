@@ -179,4 +179,4 @@ class EffectChain {
     }
 }
 
-module.exports = EffectChain;
+export default EffectChain;

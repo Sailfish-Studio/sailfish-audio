@@ -1,4 +1,4 @@
-const log = require('./log');
+import log from './log';
 
 class Loudness {
     /**
@@ -79,4 +79,4 @@ class Loudness {
     }
 }
 
-module.exports = Loudness;
+export default Loudness;

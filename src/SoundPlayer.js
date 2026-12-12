@@ -1,6 +1,7 @@
-const {EventEmitter} = require('events');
+import events from 'events';
+const {EventEmitter} = events;
 
-const VolumeEffect = require('./effects/VolumeEffect');
+import VolumeEffect from './effects/VolumeEffect';
 
 /**
  * Name of event that indicates playback has ended.
@@ -342,4 +343,4 @@ class SoundPlayer extends EventEmitter {
     }
 }
 
-module.exports = SoundPlayer;
+export default SoundPlayer;

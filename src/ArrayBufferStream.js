@@ -174,4 +174,4 @@ class ArrayBufferStream {
     }
 }
 
-module.exports = ArrayBufferStream;
+export default ArrayBufferStream;
