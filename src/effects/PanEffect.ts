@@ -1,18 +1,17 @@
-import Effect from './Effect';
+import Effect from './Effect.ts';
+import type {EffectEngineLike, ChannelMergerNodeLike, GainNodeLike, AudioPlayerLike} from '../types.ts';
 
 /**
- * A pan effect, which moves the sound to the left or right between the speakers
- * Effect value of -100 puts the audio entirely on the left channel,
+ * A pan effect, which moves the sound to the left or right between the
+ * speakers. Effect value of -100 puts the audio entirely on the left channel,
  * 0 centers it, 100 puts it on the right.
  */
 class PanEffect extends Effect {
-    /**
-     * @param {AudioEngine} audioEngine - audio engine this runs with
-     * @param {AudioPlayer} audioPlayer - audio player this affects
-     * @param {Effect} lastEffect - effect in the chain before this one
-     * @constructor
-     */
-    constructor (audioEngine, audioPlayer, lastEffect) {
+    leftGain: GainNodeLike | null = null;
+    rightGain: GainNodeLike | null = null;
+    channelMerger: ChannelMergerNodeLike | null = null;
+
+    constructor (audioEngine: EffectEngineLike, audioPlayer: AudioPlayerLike | null, lastEffect: Effect | null) {
         super(audioEngine, audioPlayer, lastEffect);
 
         this.leftGain = null;
@@ -20,21 +19,11 @@ class PanEffect extends Effect {
         this.channelMerger = null;
     }
 
-    /**
-     * Return the name of the effect.
-     * @type {string}
-     */
-    get name () {
+    override get name (): string {
         return 'pan';
     }
 
-    /**
-     * Initialize the Effect.
-     * Effects start out uninitialized. Then initialize when they are first set
-     * with some value.
-     * @throws {Error} throws when left unimplemented
-     */
-    initialize () {
+    override initialize (): void {
         const audioContext = this.audioEngine.audioContext;
 
         this.inputNode = audioContext.createGain();
@@ -51,11 +40,8 @@ class PanEffect extends Effect {
         this.initialized = true;
     }
 
-    /**
-     * Set the effect value
-     * @param {number} value - the new value to set the effect to
-     */
-    _set (value) {
+    /** Set the effect value. */
+    override _set (value: number): void {
         this.value = value;
 
         // Map the scratch effect value (-100 to 100) to (0 to 1)
@@ -67,22 +53,19 @@ class PanEffect extends Effect {
         const rightVal = Math.sin(p * Math.PI / 2);
 
         const {currentTime, DECAY_WAIT, DECAY_DURATION} = this.audioEngine;
-        this.leftGain.gain.setTargetAtTime(leftVal, currentTime + DECAY_WAIT, DECAY_DURATION);
-        this.rightGain.gain.setTargetAtTime(rightVal, currentTime + DECAY_WAIT, DECAY_DURATION);
+        this.leftGain!.gain.setTargetAtTime(leftVal, currentTime + DECAY_WAIT, DECAY_DURATION);
+        this.rightGain!.gain.setTargetAtTime(rightVal, currentTime + DECAY_WAIT, DECAY_DURATION);
     }
 
-    /**
-     * Clean up and disconnect audio nodes.
-     */
-    dispose () {
+    override dispose (): void {
         if (!this.initialized) {
             return;
         }
 
-        this.inputNode.disconnect();
-        this.leftGain.disconnect();
-        this.rightGain.disconnect();
-        this.channelMerger.disconnect();
+        this.inputNode!.disconnect();
+        this.leftGain!.disconnect();
+        this.rightGain!.disconnect();
+        this.channelMerger!.disconnect();
 
         this.inputNode = null;
         this.leftGain = null;

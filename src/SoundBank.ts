@@ -1,90 +1,82 @@
-import log from './log';
+import log from './log.ts';
+import type EffectChain from './effects/EffectChain.ts';
+import type SoundPlayer from './SoundPlayer.ts';
+import type {TargetLike} from './types.ts';
+import type AudioEngine from './AudioEngine.ts';
 
 /**
- * A symbol indicating all targets are to be effected.
- * @const {string}
+ * A symbol indicating all targets are to be affected.
  */
 const ALL_TARGETS = '*';
 
 class SoundBank {
+    /** AudioEngine this SoundBank is related to. */
+    audioEngine: AudioEngine;
+
+    /** Map of ids to soundPlayers. */
+    soundPlayers: Record<string, SoundPlayer>;
+
+    /** Map of targets by sound id. */
+    playerTargets: Map<string, TargetLike>;
+
+    /** Map of effect chains by sound id. */
+    soundEffects: Map<string, EffectChain>;
+
+    /** Original EffectChain cloned for every playing sound. */
+    effectChainPrime: EffectChain;
+
     /**
-     * A bank of sounds that can be played.
-     * @constructor
-     * @param {AudioEngine} audioEngine - related AudioEngine
-     * @param {EffectChain} effectChainPrime - original EffectChain cloned for
-     *     playing sounds
+     * @param audioEngine - related AudioEngine
+     * @param effectChainPrime - original EffectChain cloned for playing sounds
      */
-    constructor (audioEngine, effectChainPrime) {
-        /**
-         * AudioEngine this SoundBank is related to.
-         * @type {AudioEngine}
-         */
+    constructor (audioEngine: AudioEngine, effectChainPrime: EffectChain) {
         this.audioEngine = audioEngine;
-
-        /**
-         * Map of ids to soundPlayers.
-         * @type {object<SoundPlayer>}
-         */
         this.soundPlayers = {};
-
-        /**
-         * Map of targets by sound id.
-         * @type {Map<string, Target>}
-         */
         this.playerTargets = new Map();
-
-        /**
-         * Map of effect chains by sound id.
-         * @type {Map<string, EffectChain}
-         */
         this.soundEffects = new Map();
-
-        /**
-         * Original EffectChain cloned for every playing sound.
-         * @type {EffectChain}
-         */
         this.effectChainPrime = effectChainPrime;
     }
 
     /**
-     * Add a sound player instance likely from AudioEngine.decodeSoundPlayer
-     * @param {SoundPlayer} soundPlayer - SoundPlayer to add
+     * Add a sound player instance likely from AudioEngine.decodeSoundPlayer.
+     * @param soundPlayer - SoundPlayer to add
      */
-    addSoundPlayer (soundPlayer) {
+    addSoundPlayer (soundPlayer: SoundPlayer): void {
         this.soundPlayers[soundPlayer.id] = soundPlayer;
     }
 
     /**
      * Get a sound player by id.
-     * @param {string} soundId - sound to look for
-     * @returns {SoundPlayer} instance of sound player for the id
+     * @param soundId - sound to look for
+     * @returns instance of sound player for the id
      */
-    getSoundPlayer (soundId) {
-        if (!this.soundPlayers[soundId]) {
+    getSoundPlayer (soundId: string): SoundPlayer {
+        const player = this.soundPlayers[soundId];
+        if (!player) {
             log.error(`SoundBank.getSoundPlayer(${soundId}): called missing sound in bank`);
         }
 
-        return this.soundPlayers[soundId];
+        return player!;
     }
 
     /**
      * Get a sound EffectChain by id.
-     * @param {string} sound - sound to look for an EffectChain
-     * @returns {EffectChain} available EffectChain for this id
+     * @param sound - sound to look for an EffectChain
+     * @returns available EffectChain for this id
      */
-    getSoundEffects (sound) {
+    getSoundEffects (sound: string): EffectChain {
         if (!this.soundEffects.has(sound)) {
             this.soundEffects.set(sound, this.effectChainPrime.clone());
         }
 
-        return this.soundEffects.get(sound);
+        return this.soundEffects.get(sound)!;
     }
 
     /**
      * Remove a single sound player and release its resources.
-     * @param {string} soundId - the id of the sound player to remove
+     * @param soundId - the id of the sound player to remove
      */
-    removeSoundPlayer (soundId) {
+    removeSoundPlayer (soundId: string): void {
         const player = this.soundPlayers[soundId];
         if (player) {
             player.dispose();
@@ -105,17 +97,17 @@ class SoundBank {
 
     /**
      * Play a sound.
-     * @param {Target} target - Target to play for
-     * @param {string} soundId - id of sound to play
-     * @returns {Promise} promise that resolves when the sound finishes playback
+     * @param target - Target to play for
+     * @param soundId - id of sound to play
+     * @returns promise that resolves when the sound finishes playback
      */
-    playSound (target, soundId) {
+    playSound (target: TargetLike, soundId: string): Promise<void> {
         const effects = this.getSoundEffects(soundId);
         const player = this.getSoundPlayer(soundId);
 
         if (this.playerTargets.get(soundId) !== target) {
             // make sure to stop the old sound, effectively "forking" the output
-            // when the target switches before we adjust it's effects
+            // when the target switches before we adjust its effects
             player.stop();
         }
 
@@ -131,9 +123,9 @@ class SoundBank {
 
     /**
      * Set the effects (pan, pitch, and volume) from values on the given target.
-     * @param {Target} target - target to set values from
+     * @param target - target to set values from
      */
-    setEffects (target) {
+    setEffects (target: TargetLike): void {
         this.playerTargets.forEach((playerTarget, key) => {
             if (playerTarget === target) {
                 this.getSoundEffects(key).setEffectsFromTarget(target);
@@ -142,22 +134,21 @@ class SoundBank {
     }
 
     /**
-     * Stop playback of sound by id if was lasted played by the target.
-     * @param {Target} target - target to check if it last played the sound
-     * @param {string} soundId - id of the sound to stop
+     * Stop playback of sound by id if it was last played by the target.
+     * @param target - target to check if it last played the sound
+     * @param soundId - id of the sound to stop
      */
-    stop (target, soundId) {
+    stop (target: TargetLike, soundId: string): void {
         if (this.playerTargets.get(soundId) === target) {
-            this.soundPlayers[soundId].stop();
+            this.getSoundPlayer(soundId).stop();
         }
     }
 
     /**
      * Stop all sounds for all targets or a specific target.
-     * @param {Target|string} target - a symbol for all targets or the target
-     *     to stop sounds for
+     * @param target - a symbol for all targets or the target to stop sounds for
      */
-    stopAllSounds (target = ALL_TARGETS) {
+    stopAllSounds (target: TargetLike | string = ALL_TARGETS): void {
         this.playerTargets.forEach((playerTarget, key) => {
             if (target === ALL_TARGETS || playerTarget === target) {
                 this.getSoundPlayer(key).stop();
@@ -165,21 +156,18 @@ class SoundBank {
         });
     }
 
-    /**
-     * Dispose of all EffectChains and SoundPlayers.
-     */
-    dispose () {
+    /** Dispose of all EffectChains and SoundPlayers. */
+    dispose (): void {
         this.playerTargets.clear();
         this.soundEffects.forEach(effects => effects.dispose());
         this.soundEffects.clear();
         for (const soundId in this.soundPlayers) {
             if (Object.prototype.hasOwnProperty.call(this.soundPlayers, soundId)) {
-                this.soundPlayers[soundId].dispose();
+                this.soundPlayers[soundId]!.dispose();
             }
         }
         this.soundPlayers = {};
     }
-
 }
 
 export default SoundBank;

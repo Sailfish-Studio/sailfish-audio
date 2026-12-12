@@ -1,10 +1,8 @@
-import ArrayBufferStream from './ArrayBufferStream';
-import log from './log';
+import ArrayBufferStream from './ArrayBufferStream.ts';
+import log from './log.ts';
+import type {AudioBufferLike, AudioContextLike} from './types.ts';
 
-/**
- * Data used by the decompression algorithm
- * @type {Array}
- */
+/** Data used by the decompression algorithm. */
 const STEP_TABLE = [
     7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45,
     50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230,
@@ -14,31 +12,28 @@ const STEP_TABLE = [
     12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767
 ];
 
-/**
- * Data used by the decompression algorithm
- * @type {Array}
- */
+/** Data used by the decompression algorithm. */
 const INDEX_TABLE = [
     -1, -1, -1, -1, 2, 4, 6, 8,
     -1, -1, -1, -1, 2, 4, 6, 8
 ];
 
-let _deltaTable = null;
+let _deltaTable: number[] | null = null;
 
 /**
  * Build a table of deltas from the 89 possible steps and 16 codes.
- * @return {Array<number>} computed delta values
+ * @return computed delta values
  */
-const deltaTable = function () {
+const deltaTable = function (): number[] {
     if (_deltaTable === null) {
         const NUM_STEPS = STEP_TABLE.length;
         const NUM_INDICES = INDEX_TABLE.length;
-        _deltaTable = new Array(NUM_STEPS * NUM_INDICES).fill(0);
+        _deltaTable = new Array(NUM_STEPS * NUM_INDICES).fill(0) as number[];
         let i = 0;
 
         for (let index = 0; index < NUM_STEPS; index++) {
             for (let code = 0; code < NUM_INDICES; code++) {
-                const step = STEP_TABLE[index];
+                const step = STEP_TABLE[index]!;
 
                 let delta = 0;
                 if (code & 4) delta += step;
@@ -55,44 +50,43 @@ const deltaTable = function () {
 
 /**
  * Decode wav audio files that have been compressed with the ADPCM format.
- * This is necessary because, while web browsers have native decoders for many audio
- * formats, ADPCM is a non-standard format used by Scratch since its early days.
- * This decoder is based on code from Scratch-Flash:
+ * This is necessary because, while web browsers have native decoders for many
+ * audio formats, ADPCM is a non-standard format used by Scratch since its
+ * early days. This decoder is based on code from Scratch-Flash:
  * https://github.com/LLK/scratch-flash/blob/master/src/sound/WAVFile.as
  */
 class ADPCMSoundDecoder {
-    /**
-     * @param {AudioContext} audioContext - a webAudio context
-     * @constructor
-     */
-    constructor (audioContext) {
+    audioContext: AudioContextLike;
+    encoding!: number;
+    channels!: number;
+    samplesPerSecond!: number;
+    bytesPerSecond!: number;
+    blockAlignment!: number;
+    bitsPerSample!: number;
+    samplesPerBlock!: number;
+    adpcmBlockSize!: number;
+
+    constructor (audioContext: AudioContextLike) {
         this.audioContext = audioContext;
     }
 
-    /**
-     * Data used by the decompression algorithm
-     * @type {Array}
-     */
-    static get STEP_TABLE () {
+    /** Data used by the decompression algorithm. */
+    static get STEP_TABLE (): number[] {
         return STEP_TABLE;
     }
 
-    /**
-     * Data used by the decompression algorithm
-     * @type {Array}
-     */
-    static get INDEX_TABLE () {
+    /** Data used by the decompression algorithm. */
+    static get INDEX_TABLE (): number[] {
         return INDEX_TABLE;
     }
 
     /**
      * Decode an ADPCM sound stored in an ArrayBuffer and return a promise
      * with the decoded audio buffer.
-     * @param  {ArrayBuffer} audioData - containing ADPCM encoded wav audio
-     * @return {Promise.<AudioBuffer>} the decoded audio buffer
+     * @param audioData - containing ADPCM encoded wav audio
+     * @returns the decoded audio buffer
      */
-    decode (audioData) {
-
+    decode (audioData: ArrayBuffer): Promise<AudioBufferLike> {
         return new Promise((resolve, reject) => {
             const stream = new ArrayBufferStream(audioData);
 
@@ -114,6 +108,10 @@ class ADPCMSoundDecoder {
             }
 
             const formatChunk = this.extractChunk('fmt ', stream);
+            if (!formatChunk) {
+                reject(new Error('missing fmt chunk'));
+                return;
+            }
             this.encoding = formatChunk.readUint16();
             this.channels = formatChunk.readUint16();
             this.samplesPerSecond = formatChunk.readUint32();
@@ -125,22 +123,27 @@ class ADPCMSoundDecoder {
             this.adpcmBlockSize = ((this.samplesPerBlock - 1) / 2) + 4; // block size in bytes
 
             const compressedData = this.extractChunk('data', stream);
-            const sampleCount = this.numberOfSamples(compressedData, this.adpcmBlockSize);
+            const sampleCount = compressedData
+                ? this.numberOfSamples(compressedData, this.adpcmBlockSize)
+                : 0;
 
             const buffer = this.audioContext.createBuffer(1, sampleCount, this.samplesPerSecond);
-            this.imaDecompress(compressedData, this.adpcmBlockSize, buffer.getChannelData(0));
+            if (compressedData) {
+                this.imaDecompress(compressedData, this.adpcmBlockSize, buffer.getChannelData(0));
+            }
 
             resolve(buffer);
         });
     }
 
     /**
-     * Extract a chunk of audio data from the stream, consisting of a set of audio data bytes
-     * @param  {string} chunkType - the type of chunk to extract. 'data' or 'fmt' (format)
-     * @param  {ArrayBufferStream} stream - an stream containing the audio data
-     * @return {ArrayBufferStream} a stream containing the desired chunk
+     * Extract a chunk of audio data from the stream, consisting of a set of
+     * audio data bytes.
+     * @param chunkType - the type of chunk to extract. 'data' or 'fmt' (format)
+     * @param stream - a stream containing the audio data
+     * @returns a stream containing the desired chunk, if found
      */
-    extractChunk (chunkType, stream) {
+    extractChunk (chunkType: string, stream: ArrayBufferStream): ArrayBufferStream | undefined {
         stream.position = 12;
         while (stream.position < (stream.getLength() - 8)) {
             const typeStr = stream.readUint8String(4);
@@ -150,17 +153,17 @@ class ADPCMSoundDecoder {
                 return chunk;
             }
             stream.position += chunkSize;
-
         }
+        return undefined;
     }
 
     /**
      * Count the exact number of samples in the compressed data.
-     * @param {ArrayBufferStream} compressedData - the compressed data
-     * @param {number} blockSize - size of each block in the data in bytes
-     * @return {number} number of samples in the compressed data
+     * @param compressedData - the compressed data
+     * @param blockSize - size of each block in the data in bytes
+     * @returns number of samples in the compressed data
      */
-    numberOfSamples (compressedData, blockSize) {
+    numberOfSamples (compressedData: ArrayBufferStream, blockSize: number): number {
         if (!compressedData) return 0;
 
         compressedData.position = 0;
@@ -180,14 +183,14 @@ class ADPCMSoundDecoder {
     /**
      * Decompress sample data using the IMA ADPCM algorithm.
      * Note: Handles only one channel, 4-bits per sample.
-     * @param  {ArrayBufferStream} compressedData - a stream of compressed audio samples
-     * @param  {number} blockSize - the number of bytes in the stream
-     * @param  {Float32Array} out - the uncompressed audio samples
+     * @param compressedData - a stream of compressed audio samples
+     * @param blockSize - the number of bytes in the stream
+     * @param out - the uncompressed audio samples
      */
-    imaDecompress (compressedData, blockSize, out) {
-        let sample;
-        let code;
-        let delta;
+    imaDecompress (compressedData: ArrayBufferStream, blockSize: number, out: Float32Array): void {
+        let sample: number;
+        let code: number;
+        let delta: number;
         let index = 0;
         let lastByte = -1; // -1 indicates that there is no saved lastByte
 
@@ -216,9 +219,9 @@ class ADPCMSoundDecoder {
                 // read 4-bit code and compute delta from previous sample
                 lastByte = compressedData.readUint8();
                 code = lastByte & 0xF;
-                delta = DELTA_TABLE[(index * 16) + code];
+                delta = DELTA_TABLE[(index * 16) + code] ?? 0;
                 // compute next index
-                index += INDEX_TABLE[code];
+                index += INDEX_TABLE[code] ?? 0;
                 if (index > 88) index = 88;
                 else if (index < 0) index = 0;
                 // compute and output sample
@@ -230,9 +233,9 @@ class ADPCMSoundDecoder {
                 // use 4-bit code from lastByte and compute delta from previous
                 // sample
                 code = (lastByte >> 4) & 0xF;
-                delta = DELTA_TABLE[(index * 16) + code];
+                delta = DELTA_TABLE[(index * 16) + code] ?? 0;
                 // compute next index
-                index += INDEX_TABLE[code];
+                index += INDEX_TABLE[code] ?? 0;
                 if (index > 88) index = 88;
                 else if (index < 0) index = 0;
                 // compute and output sample

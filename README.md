@@ -1,36 +1,42 @@
-# TurboWarp/scratch-audio
+# @sailfish/audio
 
-A slightly modified drop-in replacement for scratch-audio.
+The audio engine used by Sailfish Studio: it plays sounds, applies audio
+effects (pan, pitch and volume) and drives playback for the VM.
 
-<!--
-# scratch-audio
-#### Scratch audio engine is for playing sounds, instruments and audio effects in Scratch 3.0 projects
+The package ships TypeScript source directly and is consumed by the other
+Sailfish Studio packages through its `src/index.ts` entry point.
 
-[![Greenkeeper badge](https://badges.greenkeeper.io/LLK/scratch-audio.svg)](https://greenkeeper.io/)
+## Install
 
-#### Please note this project is at an early stage and we are not ready for pull requests
-
-[![CircleCI](https://circleci.com/gh/LLK/scratch-audio/tree/develop.svg?style=shield&circle-token=3792f4f51158c8c9b448527466ffe302b0c6f0f5)](https://circleci.com/gh/LLK/scratch-audio?branch=develop)
-
-## Installation
-This requires you to have Git and Node.js installed.
-
-In your own node environment/application:
 ```bash
-npm install https://github.com/LLK/scratch-audio.git
-```
-If you want to edit/play yourself:
-```bash
-git clone git@github.com:LLK/scratch-audio.git
-cd scratch-audio
-npm install
+bun install
 ```
 
-## Testing
-```bash
-npm test
+## Scripts
+
+| Command | Description |
+| --- | --- |
+| `bun run typecheck` | Type-check with `tsc --noEmit` (strict) |
+| `bun run test` | Run the Vitest suite |
+| `bun run test:watch` | Run Vitest in watch mode |
+
+## Usage
+
+```ts
+import AudioEngine from '@sailfish/audio';
+
+const engine = new AudioEngine(); // or pass an AudioContext
+const bank = engine.createBank();
+const player = await engine.decodeSoundPlayer({data: soundData});
+if (player) {
+    bank.addSoundPlayer(player);
+}
 ```
 
-## Donate
-We provide [Scratch](https://scratch.mit.edu) free of charge, and want to keep it that way! Please consider making a [donation](https://secure.donationpay.org/scratchfoundation/) to support our continued engineering, design, community, and resource development efforts. Donations of any size are appreciated. Thank you!
--->
+The engine only depends on the structural subset of the Web Audio API
+declared in `src/types.ts`, so it can also run against the lightweight fake
+audio context used by the tests.
+
+## License
+
+BSD-3-Clause. See [LICENSE](LICENSE).
